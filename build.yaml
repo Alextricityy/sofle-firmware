@@ -1,0 +1,19 @@
+# Firmware builds for the Eyelash Sofle (nice!view screens, nice!nano v2 controllers).
+# GitHub Actions reads this file and produces one .uf2 per entry.
+---
+include:
+  # Left half: the "central" half. It talks to your computer and runs ZMK Studio.
+  - board: eyelash_sofle_left
+    shield: nice_view
+    snippet: studio-rpc-usb-uart
+    cmake-args: -DCONFIG_ZMK_STUDIO=y -DCONFIG_ZMK_STUDIO_LOCKING=n
+    artifact-name: eyelash_sofle_left
+  # Right half: the "peripheral" half. Uses nice_view_custom (boards/shields/)
+  # so it shows our own picture instead of ZMK's balloon/mountain art.
+  - board: eyelash_sofle_right
+    shield: nice_view_custom
+    artifact-name: eyelash_sofle_right
+  # Wipes saved settings (Bluetooth pairings, Studio edits). Only flash when needed.
+  - board: nice_nano_v2
+    shield: settings_reset
+    artifact-name: settings_reset

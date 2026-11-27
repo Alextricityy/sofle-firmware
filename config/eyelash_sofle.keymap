@@ -1,0 +1,189 @@
+/*
+ * Eyelash Sofle (OLED) - Alex's keymap
+ *
+ * Based on yal.cc's Sofle layout (Aug24 edition): normal-keyboard corners,
+ * Backspace top-right, Space on both thumbs, Enter on the left thumb.
+ *
+ * Key order (64 positions). Rows 0-3 have 13 keys:
+ *   6 left keys | 1 five-way switch direction | 6 right keys
+ * Row 4 has 12 keys:
+ *   encoder press | 5 left thumb keys (outer -> inner, last two are tilted)
+ *   | five-way switch press | 5 right thumb keys (inner -> outer, first two tilted)
+ *
+ * Layers: BASE, NAV (hold left outer tilted thumb), SYS (NAV + right "=" thumb),
+ *         SYM (hold the Enter thumb key)
+ *
+ * Extras (phase 2):
+ *   - Bottom-right key: tap ] / hold Right Shift
+ *   - NAV layer laid out like yal's: Copy Line, Copy Word, Replace Word macros,
+ *     word-jump and word-select on the right thumbs, media keys
+ *   - Both Shifts together = Caps Word (CAPS_UNTIL_THE_NEXT_SPACE, then off)
+ */
+
+#define ZMK_POINTING_DEFAULT_MOVE_VAL 1200
+#define ZMK_POINTING_DEFAULT_SCRL_VAL 25
+
+#include <input/processors.dtsi>
+#include <zephyr/dt-bindings/input/input-event-codes.h>
+#include <behaviors.dtsi>
+#include <dt-bindings/zmk/bt.h>
+#include <dt-bindings/zmk/keys.h>
+#include <dt-bindings/zmk/outputs.h>
+#include <dt-bindings/zmk/pointing.h>
+#include <dt-bindings/zmk/rgb.h>
+
+#define BASE 0
+#define NAV  1
+#define SYS  2
+#define SYM  3
+
+&mmv_input_listener { input-processors = <&zip_xy_scaler 2 1>; };
+&msc_input_listener { input-processors = <&zip_scroll_scaler 2 1>; };
+
+&msc {
+    acceleration-exponent = <1>;
+    time-to-max-speed-ms = <100>;
+    delay-ms = <0>;
+};
+
+&mmv {
+    time-to-max-speed-ms = <500>;
+    acceleration-exponent = <1>;
+    trigger-period-ms = <16>;
+};
+
+&soft_off { hold-time-ms = <2000>; };
+
+/ {
+    behaviors {
+
+        // Tap = Enter, hold = symbols layer.
+        // "balanced": if you press Enter-thumb + another key and let go of that
+        // key while still holding the thumb, you get the symbol, even if you
+        // were faster than tapping-term-ms. A quick tap on its own is Enter.
+        // quick-tap-ms: tap then hold again within this time = held Enter
+        // (auto-repeat) instead of the layer.
+        lt_sym: lt_sym {
+            compatible = "zmk,behavior-hold-tap";
+            #binding-cells = <2>;
+            display-name = "Enter / Symbols";
+            flavor = "balanced";
+            tapping-term-ms = <200>;
+            quick-tap-ms = <175>;
+            bindings = <&mo>, <&kp>;
+        };
+
+        // Tap = ], hold = Right Shift (bottom-right key).
+        // Shift is held for a long time while you type, so "balanced" again:
+        // Shift kicks in as soon as you press-and-release another key under it.
+        mt_rshift: mt_rshift {
+            compatible = "zmk,behavior-hold-tap";
+            #binding-cells = <2>;
+            display-name = "] / Shift";
+            flavor = "balanced";
+            tapping-term-ms = <200>;
+            quick-tap-ms = <175>;
+            bindings = <&kp>, <&kp>;
+        };
+    };
+
+    macros {
+        // Home, Shift+End, Ctrl+C  -> copies the current line
+        copy_line: copy_line {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            display-name = "Copy Line";
+            wait-ms = <10>;
+            tap-ms = <10>;
+            bindings = <&kp HOME &kp LS(END) &kp LC(C)>;
+        };
+
+        // Ctrl+Left, Ctrl+Shift+Right, Ctrl+C  -> copies the word under the cursor
+        copy_word: copy_word {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            display-name = "Copy Word";
+            wait-ms = <10>;
+            tap-ms = <10>;
+            bindings = <&kp LC(RIGHT) &kp LC(LEFT) &kp LC(LS(RIGHT)) &kp LC(C)>;
+        };
+
+        // Select the word under the cursor and paste over it
+        replace_word: replace_word {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            display-name = "Replace Word";
+            wait-ms = <10>;
+            tap-ms = <10>;
+            bindings = <&kp LC(RIGHT) &kp LC(LEFT) &kp LC(LS(RIGHT)) &kp LC(V)>;
+        };
+    };
+
+    combos {
+        compatible = "zmk,combos";
+
+        // Hold Q + S + Z for 2 seconds: deep sleep (soft off)
+        softoff {
+            bindings = <&soft_off>;
+            key-positions = <14 28 40>;
+        };
+
+        // Press both Shift keys together: Caps Word (caps until space/punctuation)
+        caps_word {
+            bindings = <&caps_word>;
+            key-positions = <39 51>;
+        };
+    };
+
+    keymap {
+        compatible = "zmk,keymap";
+
+        base {
+            display-name = "BASE";
+            bindings = <
+&kp ESC     &kp N1    &kp N2    &kp N3     &kp N4     &kp N5          &kp UP_ARROW      &kp N6     &kp N7     &kp N8     &kp N9    &kp N0    &kp BSPC
+&kp TAB     &kp Q     &kp W     &kp E      &kp R      &kp T           &kp DOWN_ARROW    &kp Y      &kp U      &kp I      &kp O     &kp P     &kp BSLH
+&kp LSHFT   &kp A     &kp S     &kp D      &kp F      &kp G           &kp LEFT_ARROW    &kp H      &kp J      &kp K      &kp L     &kp SEMI  &kp SQT
+&kp LCTRL   &kp Z     &kp X     &kp C      &kp V      &kp B           &kp RIGHT_ARROW   &kp N      &kp M      &kp COMMA  &kp DOT   &kp FSLH  &mt_rshift RSHFT RBKT
+&kp C_MUTE  &kp LGUI  &kp LALT  &kp SPACE  &mo NAV    &lt_sym SYM ENTER  &kp ENTER      &kp SPACE  &kp MINUS  &kp EQUAL  &kp LEFT  &kp RIGHT
+            >;
+            sensor-bindings = <&inc_dec_kp C_VOL_UP C_VOL_DN>;
+        };
+
+        nav {
+            display-name = "NAV";
+            bindings = <
+&kp GRAVE   &kp F1       &kp F2       &kp F3       &kp F4       &kp F5      &mmv MOVE_UP     &kp F6         &kp F7          &kp F8        &kp F9          &kp F10        &trans
+&trans      &kp F11      &kp F12      &kp ESC      &kp PSCRN    &trans      &mmv MOVE_DOWN   &copy_line     &kp HOME        &kp UP        &kp END         &kp DEL        &kp PG_UP
+&kp CAPS    &kp LGUI     &kp LALT     &kp LCTRL    &kp LSHFT    &trans      &mmv MOVE_LEFT   &copy_word     &kp LEFT        &kp DOWN      &kp RIGHT       &replace_word  &kp PG_DN
+&trans      &kp LC(Z)    &kp LC(X)    &kp LC(C)    &kp LC(V)    &kp LC(Y)   &mmv MOVE_RIGHT  &trans         &kp INS         &kp C_PP      &kp C_PREV      &kp C_NEXT     &trans
+&kp C_MUTE  &trans       &trans       &trans       &trans       &trans      &mkp LCLK        &kp LC(LS(LEFT))  &kp LC(LS(RIGHT))  &mo SYS  &kp LC(LEFT)  &kp LC(RIGHT)
+            >;
+            sensor-bindings = <&inc_dec_kp C_VOL_UP C_VOL_DN>;
+        };
+
+        sys {
+            display-name = "SYS";
+            bindings = <
+&kp TILDE       &bt BT_SEL 0  &bt BT_SEL 1    &bt BT_SEL 2  &bt BT_SEL 3  &bt BT_SEL 4  &mmv MOVE_UP     &kp F6           &kp F7           &kp F8           &kp F9           &kp F10      &trans
+&studio_unlock  &bt BT_CLR    &bt BT_CLR_ALL  &trans        &trans        &trans        &mmv MOVE_DOWN   &trans           &trans           &kp F11          &kp F12          &kp UNDER    &kp PLUS
+&trans          &out OUT_USB  &out OUT_BLE    &trans        &trans        &trans        &mmv MOVE_LEFT   &rgb_ug RGB_TOG  &rgb_ug RGB_EFF  &rgb_ug RGB_BRI  &rgb_ug RGB_BRD  &kp LBRC     &kp RBRC
+&trans          &sys_reset    &trans          &bootloader   &trans        &trans        &mmv MOVE_RIGHT  &rgb_ug RGB_HUI  &rgb_ug RGB_SAI  &sys_reset       &soft_off        &bootloader  &trans
+&trans          &trans        &trans          &trans        &trans        &trans        &mkp LCLK        &trans           &trans           &trans           &trans           &trans
+            >;
+            sensor-bindings = <&inc_dec_kp C_VOL_UP C_VOL_DN>;
+        };
+
+        sym {
+            display-name = "SYM";
+            bindings = <
+&trans  &trans     &trans     &trans     &trans     &trans       &trans   &trans     &trans     &trans     &trans     &trans     &trans
+&trans  &kp EXCL   &kp AT     &kp HASH   &kp DLLR   &kp PRCNT    &trans   &kp CARET  &kp AMPS   &kp STAR   &kp TILDE  &kp GRAVE  &trans
+&trans  &kp MINUS  &kp UNDER  &kp LBKT   &kp LPAR   &kp LBRC     &trans   &kp RBRC   &kp RPAR   &kp RBKT   &kp EQUAL  &kp PLUS   &trans
+&trans  &kp LT     &kp GT     &kp PIPE   &kp BSLH   &kp DQT      &trans   &trans     &kp COLON  &trans     &kp QMARK  &trans     &trans
+&trans  &trans     &trans     &trans     &trans     &trans       &trans   &trans     &trans     &trans     &trans     &trans
+            >;
+            sensor-bindings = <&inc_dec_kp C_VOL_UP C_VOL_DN>;
+        };
+    };
+};
