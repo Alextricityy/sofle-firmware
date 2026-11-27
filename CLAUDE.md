@@ -1,0 +1,34 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+A ZMK user-config repo for an Eyelash Sofle split keyboard (nice!nano v2 controllers, two nice!view screens, encoder on the left, five-way switch in the middle). It holds config and board/shield definitions, not ZMK itself. `README.md` is the user-facing doc (layout, flashing, recovery) and should be kept in sync when the keymap or behaviour changes.
+
+Pinned to **official ZMK v0.3.0** (`config/west.yml`, exact commit). The vendor later moved to a community ZMK fork; that is deliberately not used. Don't bump ZMK or switch forks without being asked. The vendor's OLED firmware/repo (`zmk-sofle-oled`) is not compatible with this hardware.
+
+## Building
+
+There is no local build setup; builds happen in GitHub Actions.
+
+- `build.yaml` defines the build matrix (left, right, settings_reset). Actions uses ZMK's reusable `build-user-config.yml@v0.3.0` and outputs `firmware.zip`.
+- The workflow files sit at the repo root as `github-build-workflow.yml` / `github-draw-workflow.yml` and must be moved to `.github/workflows/build.yml` / `draw.yml` to take effect.
+- The draw workflow (keymap-drawer v0.23.0) regenerates `keymap-drawer/eyelash_sofle.svg` and commits it back whenever `config/*.keymap`, `config/*.json` or `keymap_drawer.config.yaml` changes. Don't hand-edit the SVG or `keymap-drawer/eyelash_sofle.yaml`.
+- `firmware/original/` holds factory `.uf2` files (the restore path); `firmware/latest/` holds old manual builds. Don't overwrite either.
+
+## Architecture
+
+**Left vs right halves are built differently** (see `build.yaml`):
+- Left = central: shield `nice_view` (stock ZMK screen), plus the `studio-rpc-usb-uart` snippet with `CONFIG_ZMK_STUDIO=y`.
+- Right = peripheral: shield `nice_view_custom` from this repo, showing a custom picture.
+
+`zephyr/module.yml` sets `board_root: .` so ZMK finds `boards/arm/eyelash_sofle/` (the vendor hardware definition: matrix, pins, encoder, LEDs; rarely touched) and `boards/shields/nice_view_custom/`.
+
+**`nice_view_custom`** is a copy of ZMK's nice!view shield. `CMakeLists.txt` compiles `widgets/status.c` for central/non-split builds and `widgets/art.c` + `widgets/peripheral_status.c` for the peripheral. `widgets/art.c` is generated: edit the PNG (68×140, upright, 1-bit) and run `python png_to_c.py <png> ../widgets/art.c` from `art/` (needs Pillow). The script rotates the image to the 140×68 buffer. `art/make_art.py` draws the current `synthwave.png`.
+
+**Keymap** (`config/eyelash_sofle.keymap`): layers are `BASE 0, NAV 1, SYS 2, SYM 3`. Each binding row has a center column for the five-way switch: 13 keys per row for rows 0–3, 12 in the thumb row. That gives key positions 0–12, 13–25, 26–38, 39–51, 52–63, which is what combo `key-positions` refer to (e.g. Q=14, S=28, Z=40; Shifts=39, 51). Custom hold-taps (`lt_sym`, `mt_rshift`, "balanced" flavor), macros (`copy_line`, `copy_word`, `replace_word`), combos and the encoder `sensor-bindings` are all in this one file. `config/eyelash_sofle.json` is the physical layout used by keymap-drawer.
+
+**Settings**: `config/eyelash_sofle.conf` applies to both halves (sleep, RGB, backlight, debounce, BT power). Comments mark where values differ from the vendor defaults; keep that convention.
+
+**ZMK Studio caveat**: keymap edits saved on the keyboard via Studio override the repo's keymap until "Restore Stock Settings", so a correct keymap change can appear not to work after flashing.
