@@ -3,10 +3,16 @@
 ---
 include:
   # Left half: the "central" half. It talks to your computer and runs ZMK Studio.
+  # Studio is locked by default: press the Unlock key (SYS layer, left of BT Clear)
+  # before connecting. The two BATTERY_LEVEL options pass the right half's battery
+  # on to your computer, so Windows shows both halves.
   - board: eyelash_sofle_left
     shield: nice_view
     snippet: studio-rpc-usb-uart
-    cmake-args: -DCONFIG_ZMK_STUDIO=y -DCONFIG_ZMK_STUDIO_LOCKING=n
+    cmake-args: >-
+      -DCONFIG_ZMK_STUDIO=y
+      -DCONFIG_ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_FETCHING=y
+      -DCONFIG_ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_PROXY=y
     artifact-name: eyelash_sofle_left
   # Right half: the "peripheral" half. Uses nice_view_custom (boards/shields/)
   # so it shows our own picture instead of ZMK's balloon/mountain art.

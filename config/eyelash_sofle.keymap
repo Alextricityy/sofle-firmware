@@ -10,8 +10,10 @@
  *   encoder press | 5 left thumb keys (outer -> inner, last two are tilted)
  *   | five-way switch press | 5 right thumb keys (inner -> outer, first two tilted)
  *
- * Layers: BASE, NAV (hold left outer tilted thumb), SYS (NAV + right "=" thumb),
- *         SYM (hold the Enter thumb key)
+ * Layers: BASE, NAV (hold left outer tilted thumb), SYM (hold the Enter thumb key),
+ *         SYS (hold NAV + SYM together)
+ *
+ * Knob: volume on BASE/SYM, scroll on NAV, RGB brightness on SYS
  *
  * Extras (phase 2):
  *   - Bottom-right key: tap ] / hold Right Shift
@@ -34,8 +36,8 @@
 
 #define BASE 0
 #define NAV  1
-#define SYS  2
-#define SYM  3
+#define SYM  2
+#define SYS  3   // must be above SYM so the NAV+SYM tri-layer shows it
 
 &mmv_input_listener { input-processors = <&zip_xy_scaler 2 1>; };
 &msc_input_listener { input-processors = <&zip_scroll_scaler 2 1>; };
@@ -85,6 +87,22 @@
             quick-tap-ms = <175>;
             bindings = <&kp>, <&kp>;
         };
+        // Knob on NAV: scroll wheel. Clockwise = scroll down.
+        // tap-ms = how long each detent "holds" the scroll; raise it to scroll
+        // further per click, lower it for finer steps.
+        scroll_enc: scroll_enc {
+            compatible = "zmk,behavior-sensor-rotate";
+            #sensor-binding-cells = <0>;
+            bindings = <&msc SCRL_DOWN>, <&msc SCRL_UP>;
+            tap-ms = <30>;
+        };
+
+        // Knob on SYS: RGB underglow brightness (applies to both halves).
+        rgb_enc: rgb_enc {
+            compatible = "zmk,behavior-sensor-rotate";
+            #sensor-binding-cells = <0>;
+            bindings = <&rgb_ug RGB_BRI>, <&rgb_ug RGB_BRD>;
+        };
     };
 
     macros {
@@ -116,6 +134,15 @@
             wait-ms = <10>;
             tap-ms = <10>;
             bindings = <&kp LC(RIGHT) &kp LC(LEFT) &kp LC(LS(RIGHT)) &kp LC(V)>;
+        };
+    };
+
+    // Hold NAV and SYM together = SYS layer (tri-layer)
+    conditional_layers {
+        compatible = "zmk,conditional-layers";
+        tri_layer {
+            if-layers = <NAV SYM>;
+            then-layer = <SYS>;
         };
     };
 
@@ -157,21 +184,9 @@
 &trans      &kp F11      &kp F12      &kp ESC      &kp PSCRN    &trans      &mmv MOVE_DOWN   &copy_line     &kp HOME        &kp UP        &kp END         &kp DEL        &kp PG_UP
 &kp CAPS    &kp LGUI     &kp LALT     &kp LCTRL    &kp LSHFT    &trans      &mmv MOVE_LEFT   &copy_word     &kp LEFT        &kp DOWN      &kp RIGHT       &replace_word  &kp PG_DN
 &trans      &kp LC(Z)    &kp LC(X)    &kp LC(C)    &kp LC(V)    &kp LC(Y)   &mmv MOVE_RIGHT  &trans         &kp INS         &kp C_PP      &kp C_PREV      &kp C_NEXT     &trans
-&kp C_MUTE  &trans       &trans       &trans       &trans       &trans      &mkp LCLK        &kp LC(LS(LEFT))  &kp LC(LS(RIGHT))  &mo SYS  &kp LC(LEFT)  &kp LC(RIGHT)
+&kp C_MUTE  &trans       &trans       &trans       &trans       &trans      &mkp LCLK        &kp LC(LS(LEFT))  &kp LC(LS(RIGHT))  &trans   &kp LC(LEFT)  &kp LC(RIGHT)
             >;
-            sensor-bindings = <&inc_dec_kp C_VOL_UP C_VOL_DN>;
-        };
-
-        sys {
-            display-name = "SYS";
-            bindings = <
-&kp TILDE       &bt BT_SEL 0  &bt BT_SEL 1    &bt BT_SEL 2  &bt BT_SEL 3  &bt BT_SEL 4  &mmv MOVE_UP     &kp F6           &kp F7           &kp F8           &kp F9           &kp F10      &trans
-&studio_unlock  &bt BT_CLR    &bt BT_CLR_ALL  &trans        &trans        &trans        &mmv MOVE_DOWN   &trans           &trans           &kp F11          &kp F12          &kp UNDER    &kp PLUS
-&trans          &out OUT_USB  &out OUT_BLE    &trans        &trans        &trans        &mmv MOVE_LEFT   &rgb_ug RGB_TOG  &rgb_ug RGB_EFF  &rgb_ug RGB_BRI  &rgb_ug RGB_BRD  &kp LBRC     &kp RBRC
-&trans          &sys_reset    &trans          &bootloader   &trans        &trans        &mmv MOVE_RIGHT  &rgb_ug RGB_HUI  &rgb_ug RGB_SAI  &sys_reset       &soft_off        &bootloader  &trans
-&trans          &trans        &trans          &trans        &trans        &trans        &mkp LCLK        &trans           &trans           &trans           &trans           &trans
-            >;
-            sensor-bindings = <&inc_dec_kp C_VOL_UP C_VOL_DN>;
+            sensor-bindings = <&scroll_enc>;
         };
 
         sym {
@@ -185,5 +200,17 @@
             >;
             sensor-bindings = <&inc_dec_kp C_VOL_UP C_VOL_DN>;
         };
+        sys {
+            display-name = "SYS";
+            bindings = <
+&kp TILDE       &bt BT_SEL 0  &bt BT_SEL 1    &bt BT_SEL 2  &bt BT_SEL 3  &bt BT_SEL 4  &mmv MOVE_UP     &kp F6           &kp F7           &kp F8           &kp F9           &kp F10      &trans
+&studio_unlock  &bt BT_CLR    &bt BT_CLR_ALL  &trans        &trans        &trans        &mmv MOVE_DOWN   &trans           &trans           &kp F11          &kp F12          &kp UNDER    &kp PLUS
+&trans          &out OUT_USB  &out OUT_BLE    &trans        &trans        &trans        &mmv MOVE_LEFT   &rgb_ug RGB_TOG  &rgb_ug RGB_EFF  &rgb_ug RGB_BRI  &rgb_ug RGB_BRD  &kp LBRC     &kp RBRC
+&trans          &sys_reset    &trans          &bootloader   &trans        &trans        &mmv MOVE_RIGHT  &rgb_ug RGB_HUI  &rgb_ug RGB_SAI  &sys_reset       &soft_off        &bootloader  &trans
+&trans          &trans        &trans          &trans        &trans        &trans        &mkp LCLK        &trans           &trans           &trans           &trans           &trans
+            >;
+            sensor-bindings = <&rgb_enc>;
+        };
+
     };
 };

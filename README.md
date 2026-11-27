@@ -28,20 +28,21 @@ Shift A  S  D  F  G                   H  J  K  L  ;  '
 Ctrl  Z  X  C  V  B   (knob)          N  M  ,  .  /  ]/Shift
      GUI Alt Space [NAV] [Enter]   [Space] -  =  ←  →
                                  knob: volume, press = mute
+                                 (NAV: scroll  SYS: RGB brightness)
 
 NAV  (hold [NAV], the tilted thumb key next to Space on the left)
 `     F1   F2   F3   F4   F5             F6        F7    F8    F9    F10
       F11  F12  Esc  PrtSc               CopyLine  Home  ↑     End   Del      PgUp
 Caps  GUI  Alt  Ctrl Shft                CopyWord  ←     ↓     →     Replace  PgDn
       Undo Cut  Copy Pste Redo                     Ins   Play  Prev  Next
-                          right thumbs:  SelWord← SelWord→  [SYS]  Word←  Word→
+                          right thumbs:  SelWord← SelWord→   =     Word←  Word→
 
 SYM  (hold [Enter], the tilted thumb key nearest the middle; tap it for Enter)
       !  @  #  $  %                      ^  &  *  ~  `
       -  _  [  (  {                      }  )  ]  =  +
       <  >  |  \  "                         :     ?
 
-SYS  (hold NAV, then hold the right "=" thumb)
+SYS  (hold [NAV] and [Enter] together)
 ~     BT0  BT1  BT2  BT3  BT4            F6  F7  F8  F9  F10
 Unlk  BTClr ClrAll                               F11 F12  _   +
       USB  BLE                           RGB EFF BRI BRD  {   }
@@ -66,6 +67,8 @@ behaviour. Timings live in `config/eyelash_sofle.keymap` (`tapping-term-ms`, `qu
 | Copy line | Home, Shift+End, Ctrl+C |
 | Copy word | Selects the word under the cursor, Ctrl+C |
 | Replace word | Selects the word under the cursor, Ctrl+V |
+
+Studio is locked: press **Unlk** (SYS layer) before connecting ZMK Studio.
 
 ### Combos
 
@@ -140,6 +143,9 @@ Do one half at a time, with a USB cable plugged into that half:
 still overrides the new keymap file. Open ZMK Studio, connect, then use the device menu
 (click the keyboard name at the top) → **Restore Stock Settings**. Studio edits made
 after that are fine; just remember they live on the keyboard, not in this repo.
+
+**After flashing a firmware that reorders layers** (SYM and SYS swapped places in Nov 2026),
+do the same **Restore Stock Settings** if you have Studio edits saved, or they'll land on the wrong layers.
 
 **If the halves stop talking to each other** or something gets stuck: flash
 `settings_reset.uf2` to **both** halves, then flash left and right again, then re-pair
