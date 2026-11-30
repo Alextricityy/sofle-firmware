@@ -10,16 +10,20 @@
  *   encoder press | 5 left thumb keys (outer -> inner, last two are tilted)
  *   | five-way switch press | 5 right thumb keys (inner -> outer, first two tilted)
  *
- * Layers: BASE, NAV (hold left outer tilted thumb), SYM (hold the Enter thumb key),
- *         SYS (hold NAV + SYM together)
+ * Layers: BASE, NUM (toggled from SYS), NAV (hold left outer tilted thumb),
+ *         SYM (hold the Enter thumb key), SYS (hold NAV + SYM together),
+ *         plus three empty layers reserved for ZMK Studio.
  *
- * Knob: volume on BASE/SYM, scroll on NAV, RGB brightness on SYS
+ * Knob: volume on BASE/NUM/SYM, scroll on NAV, RGB brightness on SYS
+ * Knob press: mute on BASE/NUM/SYM, middle click on NAV, RGB on/off on SYS
  *
- * Extras (phase 2):
+ * Extras:
+ *   - Home-row mods on BASE: A S D F = GUI Alt Ctrl Shift, J K L ; = Shift Ctrl Alt GUI
  *   - Bottom-right key: tap ] / hold Right Shift
+ *   - Shift + Backspace = Delete
  *   - NAV layer laid out like yal's: Copy Line, Copy Word, Replace Word macros,
- *     word-jump and word-select on the right thumbs, media keys
- *   - Both Shifts together = Caps Word (CAPS_UNTIL_THE_NEXT_SPACE, then off)
+ *     word-jump and word-select on the right thumbs, media keys, mouse buttons
+ *   - Combos: both Shifts = Caps Word, E+D = Esc, I+K = delete word
  */
 
 #define ZMK_POINTING_DEFAULT_MOVE_VAL 1200
@@ -28,16 +32,27 @@
 #include <input/processors.dtsi>
 #include <zephyr/dt-bindings/input/input-event-codes.h>
 #include <behaviors.dtsi>
+#include <dt-bindings/zmk/backlight.h>
 #include <dt-bindings/zmk/bt.h>
 #include <dt-bindings/zmk/keys.h>
 #include <dt-bindings/zmk/outputs.h>
 #include <dt-bindings/zmk/pointing.h>
 #include <dt-bindings/zmk/rgb.h>
 
+// Layer order matters: a higher layer wins where it isn't transparent.
+// NUM sits just above BASE so NAV/SYM/SYS still work while it's toggled on.
+// SYS must be above NAV and SYM so the NAV+SYM tri-layer shows it.
 #define BASE 0
-#define NAV  1
-#define SYM  2
-#define SYS  3   // must be above SYM so the NAV+SYM tri-layer shows it
+#define NUM  1
+#define NAV  2
+#define SYM  3
+#define SYS  4
+
+// Key positions by hand, for the home-row mods (see hm_l / hm_r)
+#define KEYS_L 0 1 2 3 4 5 13 14 15 16 17 18 26 27 28 29 30 31 39 40 41 42 43 44
+#define KEYS_R 7 8 9 10 11 12 20 21 22 23 24 25 33 34 35 36 37 38 46 47 48 49 50 51
+#define KEYS_MID 6 19 32 45 58
+#define THUMBS 52 53 54 55 56 57 59 60 61 62 63
 
 &mmv_input_listener { input-processors = <&zip_xy_scaler 2 1>; };
 &msc_input_listener { input-processors = <&zip_scroll_scaler 2 1>; };
@@ -87,6 +102,56 @@
             quick-tap-ms = <175>;
             bindings = <&kp>, <&kp>;
         };
+
+        // Home-row mods: tap = letter, hold = modifier.
+        // Guards against misfires while typing fast:
+        //  - require-prior-idle-ms: if you pressed another key less than 150 ms
+        //    ago (i.e. you're mid-word), it's always the letter.
+        //  - hold-trigger-key-positions: only keys on the OTHER hand (and thumbs)
+        //    can turn it into a modifier early. Rolling "as" or "df" stays letters.
+        //  - hold-trigger-on-release: same-hand mod combos (Ctrl+Shift via D+F)
+        //    still work, because the decision waits until a key is released.
+        // Holding past tapping-term-ms is always the modifier, so for
+        // same-hand shortcuts (Ctrl+A etc.) just hold a little longer, or use NAV.
+        // Tuning: misfiring mods while typing -> raise tapping-term-ms or
+        // require-prior-idle-ms. Mods feel sluggish -> lower tapping-term-ms.
+        hm_l: hm_l {
+            compatible = "zmk,behavior-hold-tap";
+            #binding-cells = <2>;
+            display-name = "Home-row mod (left)";
+            flavor = "balanced";
+            tapping-term-ms = <280>;
+            quick-tap-ms = <175>;
+            require-prior-idle-ms = <150>;
+            hold-trigger-key-positions = <KEYS_R KEYS_MID THUMBS>;
+            hold-trigger-on-release;
+            bindings = <&kp>, <&kp>;
+        };
+
+        hm_r: hm_r {
+            compatible = "zmk,behavior-hold-tap";
+            #binding-cells = <2>;
+            display-name = "Home-row mod (right)";
+            flavor = "balanced";
+            tapping-term-ms = <280>;
+            quick-tap-ms = <175>;
+            require-prior-idle-ms = <150>;
+            hold-trigger-key-positions = <KEYS_L KEYS_MID THUMBS>;
+            hold-trigger-on-release;
+            bindings = <&kp>, <&kp>;
+        };
+
+        // Backspace; with Shift held = Delete.
+        // Shift is removed before Delete is sent (no keep-mods), so it's a plain
+        // Delete, not Shift+Delete (which permanently deletes files in Explorer).
+        bkspc_del: bkspc_del {
+            compatible = "zmk,behavior-mod-morph";
+            #binding-cells = <0>;
+            display-name = "Bksp / Del";
+            bindings = <&kp BSPC>, <&kp DEL>;
+            mods = <(MOD_LSFT|MOD_RSFT)>;
+        };
+
         // Knob on NAV: scroll wheel. Clockwise = scroll down.
         // tap-ms = how long each detent "holds" the scroll; raise it to scroll
         // further per click, lower it for finer steps.
@@ -160,6 +225,28 @@
             bindings = <&caps_word>;
             key-positions = <39 51>;
         };
+
+        // Vertical combos: press a top-row key and the home-row key under it
+        // with one finger. Same-finger pairs never happen while typing, so
+        // these don't misfire. BASE only, and not mid-word (prior idle).
+
+        // E + D = Esc (left middle finger)
+        esc {
+            bindings = <&kp ESC>;
+            key-positions = <16 29>;
+            timeout-ms = <40>;
+            require-prior-idle-ms = <150>;
+            layers = <BASE>;
+        };
+
+        // I + K = delete previous word, Ctrl+Backspace (right middle finger)
+        del_word {
+            bindings = <&kp LC(BSPC)>;
+            key-positions = <22 35>;
+            timeout-ms = <40>;
+            require-prior-idle-ms = <150>;
+            layers = <BASE>;
+        };
     };
 
     keymap {
@@ -168,11 +255,25 @@
         base {
             display-name = "BASE";
             bindings = <
-&kp ESC     &kp N1    &kp N2    &kp N3     &kp N4     &kp N5          &kp UP_ARROW      &kp N6     &kp N7     &kp N8     &kp N9    &kp N0    &kp BSPC
-&kp TAB     &kp Q     &kp W     &kp E      &kp R      &kp T           &kp DOWN_ARROW    &kp Y      &kp U      &kp I      &kp O     &kp P     &kp BSLH
-&kp LSHFT   &kp A     &kp S     &kp D      &kp F      &kp G           &kp LEFT_ARROW    &kp H      &kp J      &kp K      &kp L     &kp SEMI  &kp SQT
-&kp LCTRL   &kp Z     &kp X     &kp C      &kp V      &kp B           &kp RIGHT_ARROW   &kp N      &kp M      &kp COMMA  &kp DOT   &kp FSLH  &mt_rshift RSHFT RBKT
-&kp C_MUTE  &kp LGUI  &kp LALT  &kp SPACE  &mo NAV    &lt_sym SYM ENTER  &kp ENTER      &kp SPACE  &kp MINUS  &kp EQUAL  &kp LEFT  &kp RIGHT
+&kp ESC     &kp N1         &kp N2        &kp N3          &kp N4          &kp N5          &kp UP_ARROW      &kp N6     &kp N7           &kp N8           &kp N9       &kp N0          &bkspc_del
+&kp TAB     &kp Q          &kp W         &kp E           &kp R           &kp T           &kp DOWN_ARROW    &kp Y      &kp U            &kp I            &kp O        &kp P           &kp BSLH
+&kp LSHFT   &hm_l LGUI A   &hm_l LALT S  &hm_l LCTRL D   &hm_l LSHFT F   &kp G           &kp LEFT_ARROW    &kp H      &hm_r RSHFT J    &hm_r RCTRL K    &hm_r LALT L &hm_r RGUI SEMI &kp SQT
+&kp LCTRL   &kp Z          &kp X         &kp C           &kp V           &kp B           &kp RIGHT_ARROW   &kp N      &kp M            &kp COMMA        &kp DOT      &kp FSLH        &mt_rshift RSHFT RBKT
+&kp C_MUTE  &kp LGUI       &kp LALT      &kp SPACE       &mo NAV         &lt_sym SYM ENTER  &kp ENTER      &kp SPACE  &kp MINUS        &kp EQUAL        &kp LEFT     &kp RIGHT
+            >;
+            sensor-bindings = <&inc_dec_kp C_VOL_UP C_VOL_DN>;
+        };
+
+        // Number pad on the right hand. Toggle on/off: SYS layer G key, or G on this layer.
+        // Uses the normal number keys, so it works whatever the NumLock state.
+        num {
+            display-name = "NUM";
+            bindings = <
+&trans  &trans  &trans  &trans  &trans  &trans    &trans   &trans           &trans   &trans   &trans   &trans           &trans
+&trans  &trans  &trans  &trans  &trans  &trans    &trans   &kp KP_MULTIPLY  &kp N7   &kp N8   &kp N9   &kp KP_MINUS     &trans
+&trans  &trans  &trans  &trans  &trans  &tog NUM  &trans   &kp KP_DIVIDE    &kp N4   &kp N5   &kp N6   &kp KP_PLUS      &trans
+&trans  &trans  &trans  &trans  &trans  &trans    &trans   &kp N0           &kp N1   &kp N2   &kp N3   &kp DOT          &trans
+&trans  &trans  &trans  &trans  &trans  &trans    &trans   &kp N0           &kp DOT  &trans   &trans   &trans
             >;
             sensor-bindings = <&inc_dec_kp C_VOL_UP C_VOL_DN>;
         };
@@ -184,7 +285,7 @@
 &trans      &kp F11      &kp F12      &kp ESC      &kp PSCRN    &trans      &mmv MOVE_DOWN   &copy_line     &kp HOME        &kp UP        &kp END         &kp DEL        &kp PG_UP
 &kp CAPS    &kp LGUI     &kp LALT     &kp LCTRL    &kp LSHFT    &trans      &mmv MOVE_LEFT   &copy_word     &kp LEFT        &kp DOWN      &kp RIGHT       &replace_word  &kp PG_DN
 &trans      &kp LC(Z)    &kp LC(X)    &kp LC(C)    &kp LC(V)    &kp LC(Y)   &mmv MOVE_RIGHT  &trans         &kp INS         &kp C_PP      &kp C_PREV      &kp C_NEXT     &trans
-&kp C_MUTE  &trans       &trans       &trans       &trans       &trans      &mkp LCLK        &kp LC(LS(LEFT))  &kp LC(LS(RIGHT))  &trans   &kp LC(LEFT)  &kp LC(RIGHT)
+&mkp MCLK   &trans       &trans       &trans       &trans       &trans      &mkp LCLK        &kp LC(LS(LEFT))  &kp LC(LS(RIGHT))  &mkp RCLK   &kp LC(LEFT)  &kp LC(RIGHT)
             >;
             sensor-bindings = <&scroll_enc>;
         };
@@ -200,17 +301,25 @@
             >;
             sensor-bindings = <&inc_dec_kp C_VOL_UP C_VOL_DN>;
         };
+
+        // Right thumbs: Windows shortcuts (desktop left/right, Task View, screenshot, lock)
         sys {
             display-name = "SYS";
             bindings = <
-&kp TILDE       &bt BT_SEL 0  &bt BT_SEL 1    &bt BT_SEL 2  &bt BT_SEL 3  &bt BT_SEL 4  &mmv MOVE_UP     &kp F6           &kp F7           &kp F8           &kp F9           &kp F10      &trans
-&studio_unlock  &bt BT_CLR    &bt BT_CLR_ALL  &trans        &trans        &trans        &mmv MOVE_DOWN   &trans           &trans           &kp F11          &kp F12          &kp UNDER    &kp PLUS
-&trans          &out OUT_USB  &out OUT_BLE    &trans        &trans        &trans        &mmv MOVE_LEFT   &rgb_ug RGB_TOG  &rgb_ug RGB_EFF  &rgb_ug RGB_BRI  &rgb_ug RGB_BRD  &kp LBRC     &kp RBRC
-&trans          &sys_reset    &trans          &bootloader   &trans        &trans        &mmv MOVE_RIGHT  &rgb_ug RGB_HUI  &rgb_ug RGB_SAI  &sys_reset       &soft_off        &bootloader  &trans
-&trans          &trans        &trans          &trans        &trans        &trans        &mkp LCLK        &trans           &trans           &trans           &trans           &trans
+&kp TILDE         &bt BT_SEL 0  &bt BT_SEL 1    &bt BT_SEL 2  &bt BT_SEL 3  &bt BT_SEL 4  &mmv MOVE_UP     &kp F6             &kp F7              &kp F8           &kp F9            &kp F10      &trans
+&studio_unlock    &bt BT_CLR    &bt BT_CLR_ALL  &bl BL_TOG    &bl BL_DEC    &bl BL_INC    &mmv MOVE_DOWN   &trans             &trans              &kp F11          &kp F12           &kp UNDER    &kp PLUS
+&trans            &out OUT_USB  &out OUT_BLE    &trans        &trans        &tog NUM      &mmv MOVE_LEFT   &rgb_ug RGB_TOG    &rgb_ug RGB_EFF     &rgb_ug RGB_BRI  &rgb_ug RGB_BRD   &kp LBRC     &kp RBRC
+&trans            &sys_reset    &trans          &bootloader   &trans        &trans        &mmv MOVE_RIGHT  &rgb_ug RGB_HUI    &rgb_ug RGB_SAI     &sys_reset       &soft_off         &bootloader  &trans
+&rgb_ug RGB_TOG   &trans        &trans          &trans        &trans        &trans        &mkp LCLK        &kp LC(LG(LEFT))   &kp LC(LG(RIGHT))   &kp LG(TAB)      &kp LG(LS(S))     &kp LG(L)
             >;
             sensor-bindings = <&rgb_enc>;
         };
 
+        // Empty layers for ZMK Studio. Studio can only edit layers that exist in
+        // the firmware; "reserved" ones are hidden until you add them in Studio
+        // (and keymap-drawer skips them). Keep these last.
+        extra1 { status = "reserved"; };
+        extra2 { status = "reserved"; };
+        extra3 { status = "reserved"; };
     };
 };

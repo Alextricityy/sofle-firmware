@@ -22,20 +22,28 @@ Quick text version:
 
 ```
 BASE
-Esc   1  2  3  4  5                   6  7  8  9  0  BkSp
+Esc   1  2  3  4  5                   6  7  8  9  0  BkSp (Shift: Del)
 Tab   Q  W  E  R  T                   Y  U  I  O  P  \
 Shift A  S  D  F  G                   H  J  K  L  ;  '
 Ctrl  Z  X  C  V  B   (knob)          N  M  ,  .  /  ]/Shift
      GUI Alt Space [NAV] [Enter]   [Space] -  =  ←  →
+  home-row mods (hold): A=GUI S=Alt D=Ctrl F=Shift   J=Shift K=Ctrl L=Alt ;=GUI
                                  knob: volume, press = mute
-                                 (NAV: scroll  SYS: RGB brightness)
+                                 (NAV: scroll, press = middle click
+                                  SYS: RGB brightness, press = RGB on/off)
+
+NUM  (toggle: G on SYS; press G again to leave)
+                                         *   7  8  9  -
+                        [G = off]        /   4  5  6  +
+                                         0   1  2  3  .
+                          right thumbs:  0   .
 
 NAV  (hold [NAV], the tilted thumb key next to Space on the left)
 `     F1   F2   F3   F4   F5             F6        F7    F8    F9    F10
       F11  F12  Esc  PrtSc               CopyLine  Home  ↑     End   Del      PgUp
 Caps  GUI  Alt  Ctrl Shft                CopyWord  ←     ↓     →     Replace  PgDn
       Undo Cut  Copy Pste Redo                     Ins   Play  Prev  Next
-                          right thumbs:  SelWord← SelWord→   =     Word←  Word→
+                          right thumbs:  SelWord← SelWord→  RClick  Word←  Word→
 
 SYM  (hold [Enter], the tilted thumb key nearest the middle; tap it for Enter)
       !  @  #  $  %                      ^  &  *  ~  `
@@ -44,10 +52,14 @@ SYM  (hold [Enter], the tilted thumb key nearest the middle; tap it for Enter)
 
 SYS  (hold [NAV] and [Enter] together)
 ~     BT0  BT1  BT2  BT3  BT4            F6  F7  F8  F9  F10
-Unlk  BTClr ClrAll                               F11 F12  _   +
-      USB  BLE                           RGB EFF BRI BRD  {   }
+Unlk  BTClr ClrAll BL  BL-  BL+                  F11 F12  _   +
+      USB  BLE            NUM            RGB EFF BRI BRD  {   }
       Reset     Boot                     HUE SAT Reset Off Boot
+                          right thumbs:  Desk← Desk→ TaskView Snip Lock
 ```
+
+(BL = per-key backlight on/off, BL-/BL+ = dimmer/brighter. Desk←/→ = previous/next
+virtual desktop, Snip = Win+Shift+S screenshot, Lock = Win+L.)
 
 ### Special keys
 
@@ -55,10 +67,21 @@ Unlk  BTClr ClrAll                               F11 F12  _   +
 |---|---|---|
 | Left thumb, tilted, nearest the middle | Enter | Symbols layer |
 | Bottom-right | `]` | Right Shift |
+| A S D F | the letter | GUI, Alt, Ctrl, Shift |
+| J K L ; | the letter | Shift, Ctrl, Alt, GUI |
+| Backspace | Backspace | (with Shift held) Delete |
 
-Both use "balanced" timing: if you press another key *and let go of it* while still holding,
+All of these use "balanced" timing: if you press another key *and let go of it* while still holding,
 you get the hold behaviour, even if you were quick. A quick tap on its own is the tap
 behaviour. Timings live in `config/eyelash_sofle.keymap` (`tapping-term-ms`, `quick-tap-ms`).
+
+**Home-row mods** have extra guards so fast typing doesn't trigger modifiers:
+- If you pressed any key in the last 150 ms (you're mid-word), it's always the letter.
+- Only a key on the *other* hand (or a thumb key) makes it a modifier early. For a same-hand
+  shortcut (Ctrl+A with D), hold the mod a little longer (280 ms), or use the mods on NAV.
+
+If you get stray modifiers while typing, raise `tapping-term-ms` or `require-prior-idle-ms`
+in `hm_l`/`hm_r`. If the mods feel slow, lower `tapping-term-ms`.
 
 ### Macros (NAV layer)
 
@@ -75,13 +98,26 @@ Studio is locked: press **Unlk** (SYS layer) before connecting ZMK Studio.
 | Press together | Does |
 |---|---|
 | Both Shift keys | **Caps Word**: CAPS until the next space/punctuation, then turns itself off |
+| E + D (one finger, top + home row) | Esc |
+| I + K (one finger, top + home row) | Delete the previous word (Ctrl+Backspace) |
 | Q + S + Z (hold 2 s) | Soft off (deep sleep). Any reset wakes it |
+
+E+D and I+K only work on BASE and not mid-word (no other key in the last 150 ms),
+so typing never triggers them.
+
+### ZMK Studio layers
+
+The firmware has three empty spare layers. They're hidden until you add a layer in ZMK Studio,
+so you can try out a new layer live without rebuilding. Like all Studio edits they live on
+the keyboard, not in this repo. If a Studio layer turns out to be useful, copy it into the keymap file.
 
 The five-way switch in the middle is arrows + Enter on BASE, and moves the mouse on the other layers.
 
 ## Screens
 
-- **Left:** ZMK's standard nice!view status: battery, connection, Bluetooth profile, current layer, typing speed.
+- **Left:** ZMK's standard nice!view status: battery, connection, Bluetooth profile, typing speed,
+  and the current layer. The layer name is bigger than stock, and any layer other than BASE shows
+  inverted (on a solid bar), so you can see when NUM is still toggled on (`widgets/status.c`).
 - **Right:** battery and connection, plus a custom picture (`boards/shields/nice_view_custom/art/synthwave.png`).
 
 ### Changing the right-screen picture
@@ -106,7 +142,8 @@ The five-way switch in the middle is arrows + Enter on BASE, and moves the mouse
 | `config/west.yml` | Dependencies, each pinned to an exact commit |
 | `build.yaml` | Which `.uf2` files GitHub Actions builds |
 | `boards/arm/eyelash_sofle/` | Hardware definition (matrix, pins, encoder, lights). Copied from the vendor; rarely touched |
-| `boards/shields/nice_view_custom/` | Copy of ZMK's nice!view screen code with my picture on the right half |
+| `boards/shields/nice_view_custom/` | Copy of ZMK's nice!view screen code (used by both halves): my picture on the right, bigger layer name on the left |
+| `.github/workflows/` | GitHub Actions: build the firmware, redraw the layout diagram |
 | `keymap_drawer.config.yaml`, `keymap-drawer/` | Settings and output for the layout diagram |
 | `zephyr/module.yml` | Tells the build to look in `boards/` for the board definition |
 | `firmware/original/` | The factory `.uf2` files. Flash these to go back to how it came |
@@ -114,11 +151,9 @@ The five-way switch in the middle is arrows + Enter on BASE, and moves the mouse
 
 ## Building
 
-> **First-time setup:** move `github-build-workflow.yml` to `.github/workflows/build.yml` and
-> `github-draw-workflow.yml` to `.github/workflows/draw.yml` before your first push (they couldn't
-> be written there directly). Without them GitHub won't build or draw anything.
-> The draw workflow commits the updated diagram back, so it needs
+> **First-time setup:** the draw workflow commits the updated diagram back, so it needs
 > *Settings → Actions → General → Workflow permissions → Read and write*.
+> After it runs, `git pull` before your next change to pick up its commit.
 
 Push to GitHub. The **Build ZMK firmware** action runs on every push and produces a
 `firmware.zip` artifact containing:
@@ -144,7 +179,8 @@ still overrides the new keymap file. Open ZMK Studio, connect, then use the devi
 (click the keyboard name at the top) → **Restore Stock Settings**. Studio edits made
 after that are fine; just remember they live on the keyboard, not in this repo.
 
-**After flashing a firmware that reorders layers** (SYM and SYS swapped places in Nov 2026),
+**After flashing a firmware that reorders layers** (SYM and SYS swapped places in Nov 2026;
+NUM was inserted as layer 1 in late Nov 2026, moving NAV/SYM/SYS up by one),
 do the same **Restore Stock Settings** if you have Studio edits saved, or they'll land on the wrong layers.
 
 **If the halves stop talking to each other** or something gets stuck: flash
@@ -159,5 +195,8 @@ Bluetooth on your computer (remove the old "Eyelash Sofle" entry first).
 - [x] **Phase 3 – screens:** custom synthwave picture on the right screen
 - [x] **Phase 4 – extras:** 30-minute sleep, commented settings file, auto-drawn keymap diagram
 
-Ideas for later: home-row mods, tuning the hold/tap timings after a few weeks of use,
-showing layer names on the left screen in a bigger font.
+- [x] **Phase 5 – more extras:** GitHub Actions live, backlight dims and sleeps, right/middle
+      click, per-layer knob press, Shift+Backspace = Delete, Windows shortcuts on SYS, E+D / I+K
+      combos, Studio spare layers, home-row mods, NUM layer, bigger layer name on the left screen
+
+Ideas for later: tuning the home-row mod and hold/tap timings after a few weeks of use.

@@ -6,8 +6,10 @@ include:
   # Studio is locked by default: press the Unlock key (SYS layer, left of BT Clear)
   # before connecting. The two BATTERY_LEVEL options pass the right half's battery
   # on to your computer, so Windows shows both halves.
+  # nice_view_custom here too: same stock status screen, but with a bigger,
+  # highlighted layer name (widgets/status.c).
   - board: eyelash_sofle_left
-    shield: nice_view
+    shield: nice_view_custom
     snippet: studio-rpc-usb-uart
     cmake-args: >-
       -DCONFIG_ZMK_STUDIO=y

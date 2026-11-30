@@ -181,24 +181,37 @@ static void draw_middle(lv_obj_t *widget, lv_color_t cbuf[], const struct status
 static void draw_bottom(lv_obj_t *widget, lv_color_t cbuf[], const struct status_state *state) {
     lv_obj_t *canvas = lv_obj_get_child(widget, 2);
 
+    // Changed from stock ZMK: the layer name is bigger (18 px instead of 14 px
+    // when it fits), and any layer other than BASE is drawn inverted (light text
+    // on a dark bar), so you can see at a glance that a layer is active.
+    // Only the top 24 px of this canvas are visible on the screen.
+    char text[12] = {};
+    const char *name = state->layer_label;
+    if (name == NULL || strlen(name) == 0) {
+        snprintf(text, sizeof(text), "LAYER %i", state->layer_index);
+        name = text;
+    }
+
+    bool big = strlen(name) <= 5;
+    bool highlight = state->layer_index != 0;
+    lv_color_t text_color = highlight ? (LVGL_BACKGROUND) : (LVGL_FOREGROUND);
+
     lv_draw_rect_dsc_t rect_black_dsc;
     init_rect_dsc(&rect_black_dsc, LVGL_BACKGROUND);
+    lv_draw_rect_dsc_t rect_white_dsc;
+    init_rect_dsc(&rect_white_dsc, LVGL_FOREGROUND);
     lv_draw_label_dsc_t label_dsc;
-    init_label_dsc(&label_dsc, LVGL_FOREGROUND, &lv_font_montserrat_14, LV_TEXT_ALIGN_CENTER);
+    init_label_dsc(&label_dsc, text_color, big ? &lv_font_montserrat_18 : &lv_font_montserrat_14,
+                   LV_TEXT_ALIGN_CENTER);
 
     // Fill background
     lv_canvas_draw_rect(canvas, 0, 0, CANVAS_SIZE, CANVAS_SIZE, &rect_black_dsc);
+    if (highlight) {
+        lv_canvas_draw_rect(canvas, 0, 0, CANVAS_SIZE, 24, &rect_white_dsc);
+    }
 
     // Draw layer
-    if (state->layer_label == NULL || strlen(state->layer_label) == 0) {
-        char text[10] = {};
-
-        sprintf(text, "LAYER %i", state->layer_index);
-
-        lv_canvas_draw_text(canvas, 0, 5, 68, &label_dsc, text);
-    } else {
-        lv_canvas_draw_text(canvas, 0, 5, 68, &label_dsc, state->layer_label);
-    }
+    lv_canvas_draw_text(canvas, 0, big ? 2 : 5, CANVAS_SIZE, &label_dsc, name);
 
     // Rotate canvas
     rotate_canvas(canvas, cbuf);

@@ -191,6 +191,30 @@ parse_config:
     '&lt_sym SYM ENTER':
       t: $$mdi:keyboard-return$$
       h: SYM
+    '&bl BL_TOG':
+      tap: $$mdi:lightbulb-on-outline$$
+      shifted: Backlight
+    '&bl BL_INC':
+      tap: $$mdi:brightness-5$$
+      shifted: Backlight
+    '&bl BL_DEC':
+      tap: $$mdi:brightness-7$$
+      shifted: Backlight
+    '&tog NUM':
+      tap: $$mdi:numeric$$
+      shifted: toggle
+    '&kp LC(LG(LEFT))':
+      tap: Desk ←
+    '&kp LC(LG(RIGHT))':
+      tap: Desk →
+    '&kp LG(TAB)': Task View
+    '&kp LG(LS(S))': Snip
+    '&kp LG(L)':
+      tap: $$mdi:lock$$
+    '&kp LC(BSPC)': Del word
+    '&rgb_ug RGB_TOG':
+      tap: $$mdi:led-strip-variant$$
+      shifted: RGB
   zmk_keycode_map:
     EXCLAMATION: '!'
     EXCL: '!'
