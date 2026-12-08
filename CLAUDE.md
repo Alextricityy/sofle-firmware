@@ -20,7 +20,7 @@ There is no local build setup; builds happen in GitHub Actions.
 
 ## Public repo
 
-The repo is meant to be public. Commits use the GitHub noreply address (history was rewritten to it in Dec 2026); keep it that way (`git config user.email` is set in this clone). Don't commit anything personal (other machines, home network, email). Code copied from ZMK or the vendor keeps its copyright header; the README's *Credits* section lists where things came from.
+The repo is public. Commits use the GitHub noreply address (history was rewritten to it in Dec 2026); keep it that way (`git config user.email` is set in this clone). Don't commit anything personal (other machines, home network, email). Code copied from ZMK or the vendor keeps its copyright header; the README's *Credits* section lists where things came from.
 
 ## Architecture
 
