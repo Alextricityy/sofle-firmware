@@ -15,7 +15,7 @@ Alex flashes by hand; you prepare the files and tell him exactly which half need
 - Rows 0-3 have 13 positions, the thumb row 12: positions 0-12, 13-25, 26-38, 39-51, 52-63 (combos use these).
 - Layers stay `BASE 0, NUM 1, NAV 2, SYM 3, SYS 4`, then the three `reserved` Studio layers last. Moving a layer
   means Studio edits land on the wrong layer: say so, and do step 5.
-- Update `README.md` (the text layout and tables) in the same change.
+- Update `README.md` (the layer and hold-tap tables, combos) in the same change.
 
 ## 2. Build
 
