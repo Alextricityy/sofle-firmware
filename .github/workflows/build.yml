@@ -2,10 +2,15 @@ name: Build ZMK firmware
 on:
   workflow_dispatch:
   push:
+    # Branches only: a version tag runs release.yml, which builds too
+    branches:
+      - "**"
     paths-ignore:
       - "**.md"
       - "firmware/**"
       - "keymap-drawer/**"
+      - ".claude/**"
+      - "LICENSE"
   pull_request:
 
 jobs:
