@@ -13,6 +13,9 @@ The vendor moved to a community ZMK fork in June 2026; that's deliberately not u
 
 The keymap follows [yal.cc's Sofle layout](https://yal.cc/sofle-keymap/#Aug24-edition).
 
+**Just want the firmware?** Download the `.uf2` files from the latest
+[Release](../../releases/latest) and see *Flashing* below. To make it your own, see *Using this config*.
+
 ## Layout
 
 ![Keymap](keymap-drawer/eyelash_sofle.svg)
@@ -146,8 +149,9 @@ The five-way switch in the middle is arrows + Enter on BASE, and moves the mouse
 | `.github/workflows/` | GitHub Actions: build the firmware, redraw the layout diagram |
 | `keymap_drawer.config.yaml`, `keymap-drawer/` | Settings and output for the layout diagram |
 | `zephyr/module.yml` | Tells the build to look in `boards/` for the board definition |
-| `firmware/original/` | The factory `.uf2` files. Flash these to go back to how it came |
-| `firmware/latest/` | Builds of this repo made by hand before GitHub was set up. Once Actions is running, use its builds instead |
+| `firmware/original/` | The factory `.uf2` files. Flash these to go back to how it came (see *Credits*) |
+| `.claude/skills/` | Notes for Claude Code: the edit → build → flash routine (`flash-firmware`) |
+| `LICENSE` | MIT |
 
 ## Building
 
@@ -163,11 +167,17 @@ Push to GitHub. The **Build ZMK firmware** action runs on every push and produce
 - `settings_reset.uf2`
 
 You can also start it by hand: Actions → Build ZMK firmware → Run workflow.
+Artifacts need a GitHub login to download and expire after 90 days.
+
+**Releases:** push a version tag (`git tag v1.1.0; git push origin v1.1.0`) and the **Release firmware**
+action builds the same files and publishes them as a GitHub Release, which anyone can download and which
+doesn't expire.
 
 The **Draw keymap** action redraws `keymap-drawer/eyelash_sofle.svg` whenever the keymap changes.
 
 ## Flashing
 
+Get the `.uf2` files from the latest [Release](../../releases/latest) (or a build's `firmware.zip`).
 Do one half at a time, with a USB cable plugged into that half:
 
 1. Double-tap the reset button on the half. A USB drive appears.
@@ -187,6 +197,31 @@ do the same **Restore Stock Settings** if you have Studio edits saved, or they'l
 `settings_reset.uf2` to **both** halves, then flash left and right again, then re-pair
 Bluetooth on your computer (remove the old "Eyelash Sofle" entry first).
 
+## Using this config
+
+For an Eyelash Sofle with **nice!view** screens (not the OLED version):
+
+1. Fork this repo (or *Use this template*). Builds run in GitHub Actions; nothing to install.
+2. Allow the diagram workflow to push: *Settings → Actions → General → Workflow permissions → Read and write*.
+3. Edit `config/eyelash_sofle.keymap` (layers, combos, hold-taps) and `config/eyelash_sofle.conf` (sleep, lights,
+   Bluetooth power). Comments in both explain each choice.
+4. Push, download `firmware.zip` from the Actions run, flash each half.
+5. Optional: replace the right-screen picture (see *Changing the right-screen picture*).
+
+ZMK Studio works on the left half (press **Unlk** on SYS first), so small keymap changes don't need a rebuild.
+
+## Credits
+
+- [ZMK](https://zmk.dev) (MIT), pinned to v0.3.0. `boards/shields/nice_view_custom/` is adapted from ZMK's
+  nice!view shield; files keep their original copyright headers.
+- The board definition (`boards/arm/eyelash_sofle/`) comes from the vendor's config,
+  [a741725193/zmk-sofle](https://github.com/a741725193/zmk-sofle), itself based on Darryl deHaan's MIT-licensed Sofle
+  definition. The vendor's repo has no licence of its own.
+- `firmware/original/` holds the firmware the keyboard shipped with, kept as the way back to stock. The vendor doesn't
+  publish these files; they are unmodified ZMK builds of the vendor's config at commit `72443a2`.
+- Layout: [yal.cc's Sofle keymap](https://yal.cc/sofle-keymap/). Diagram: [keymap-drawer](https://github.com/caksoylar/keymap-drawer).
+- Everything else here is MIT (see `LICENSE`).
+
 ## Plan
 
 - [x] **Phase 1 – reproduce:** vendor build setup, my layout, Studio on
@@ -198,5 +233,8 @@ Bluetooth on your computer (remove the old "Eyelash Sofle" entry first).
 - [x] **Phase 5 – more extras:** GitHub Actions live, backlight dims and sleeps, right/middle
       click, per-layer knob press, Shift+Backspace = Delete, Windows shortcuts on SYS, E+D / I+K
       combos, Studio spare layers, home-row mods, NUM layer, bigger layer name on the left screen
+
+- [x] **Phase 6 – ready to share:** MIT licence and credits, releases from version tags, stale hand-made builds
+      removed, a `flash-firmware` routine for Claude Code
 
 Ideas for later: tuning the home-row mod and hold/tap timings after a few weeks of use.

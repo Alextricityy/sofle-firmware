@@ -1,0 +1,32 @@
+name: Release firmware
+# Push a tag like v1.0.0 to build the firmware and publish it as a GitHub Release.
+# Release downloads don't expire and don't need a GitHub login (Actions artifacts do both).
+on:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build:
+    uses: zmkfirmware/zmk/.github/workflows/build-user-config.yml@v0.3.0
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      # The build above uploads one merged artifact called "firmware" with every .uf2 in build.yaml
+      - uses: actions/download-artifact@v4
+        with:
+          name: firmware
+          path: firmware
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -l firmware
+          gh release create "$GITHUB_REF_NAME" firmware/*.uf2 \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Firmware $GITHUB_REF_NAME" \
+            --generate-notes

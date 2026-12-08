@@ -1,5 +1,5 @@
 /*
- * Eyelash Sofle (OLED) - Alex's keymap
+ * Eyelash Sofle (nice!view version) - Alex's keymap
  *
  * Based on yal.cc's Sofle layout (Aug24 edition): normal-keyboard corners,
  * Backspace top-right, Space on both thumbs, Enter on the left thumb.
@@ -221,9 +221,11 @@
         };
 
         // Press both Shift keys together: Caps Word (caps until space/punctuation)
+        // 26 = left Shift (home row, outer), 51 = ]/Right Shift. (Was 39 = left Ctrl until Dec 2026,
+        // which also turned Ctrl + right Shift shortcuts into Caps Word.)
         caps_word {
             bindings = <&caps_word>;
-            key-positions = <39 51>;
+            key-positions = <26 51>;
         };
 
         // Vertical combos: press a top-row key and the home-row key under it
