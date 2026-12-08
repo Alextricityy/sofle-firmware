@@ -328,7 +328,7 @@ layers:
 combos:
 - p: [14, 28, 40]
   k: Off (hold 2s)
-- p: [39, 51]
+- p: [26, 51]
   k: Caps Word
 - p: [16, 29]
   k: $$mdi:keyboard-esc$$
