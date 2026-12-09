@@ -12,11 +12,12 @@ jobs:
     # Redraws keymap-drawer/eyelash_sofle.svg and commits it back to the repo
     permissions:
       contents: write
-    uses: caksoylar/keymap-drawer/.github/workflows/draw-zmk.yml@v0.23.0
+    # Pinned to the commit behind tag v0.23.0, since this job can push to the repo.
+    uses: caksoylar/keymap-drawer/.github/workflows/draw-zmk.yml@a44809b8cc718cbff646641f49a8f71a9368336d # v0.23.0
     with:
       keymap_patterns: "config/eyelash_sofle.keymap"
       config_path: "keymap_drawer.config.yaml"
       output_folder: "keymap-drawer"
       json_path: "config"
       install_version: "0.23.0"
-      commit_message: "[Draw] ${{ github.event.head_commit.message }}"
+      commit_message: "[Draw] keymap for ${{ github.sha }}"
