@@ -13,7 +13,7 @@ Pinned to **official ZMK v0.3.0** (`config/west.yml`, exact commit). The vendor 
 There is no local build setup; builds happen in GitHub Actions.
 
 - `build.yaml` defines the build matrix (left, right, settings_reset). `.github/workflows/build.yml` uses ZMK's reusable `build-user-config.yml@v0.3.0` and outputs `firmware.zip`.
-- The draw workflow (keymap-drawer v0.23.0) regenerates `keymap-drawer/eyelash_sofle.svg` and commits it back whenever `config/*.keymap`, `config/*.json` or `keymap_drawer.config.yaml` changes. Don't hand-edit the SVG or `keymap-drawer/eyelash_sofle.yaml`.
+- The draw workflow (keymap-drawer v0.23.0) regenerates `keymap-drawer/eyelash_sofle.svg` and commits it back whenever `config/*.keymap`, `config/*.json` or `keymap_drawer.config.yaml` changes. Don't hand-edit the SVG or `keymap-drawer/eyelash_sofle.yaml`. The job can push to the repo, so its reusable workflow is pinned to the commit behind the v0.23.0 tag, not the tag: to upgrade, change the commit and `install_version` together.
 - `release.yml` builds the same matrix on a `v*` tag and publishes the `.uf2` files as a GitHub Release (the permanent, public download; Actions artifacts expire after 90 days and need a login). `build.yml` runs on branch pushes only, so a tag doesn't build twice.
 - `firmware/original/` holds factory `.uf2` files (the restore path). Don't overwrite them. (The old hand-made builds in `firmware/latest/` were removed in Dec 2026.)
 - The edit → build → flash routine is the `flash-firmware` skill (`.claude/skills/flash-firmware/SKILL.md`).
